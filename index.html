@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoramento DHT11</title>
+
+<style>
+
+body{
+font-family:Arial;
+text-align:center;
+background:#f4f4f4;
+padding:40px;
+}
+
+.card{
+background:white;
+padding:30px;
+border-radius:10px;
+box-shadow:0 0 10px #ccc;
+display:inline-block;
+}
+
+.data{
+font-size:22px;
+margin:15px;
+}
+
+button{
+padding:10px 20px;
+font-size:18px;
+border:none;
+border-radius:5px;
+background:#007bff;
+color:white;
+cursor:pointer;
+}
+
+button.off{
+background:red;
+}
+
+input{
+padding:8px;
+font-size:16px;
+width:180px;
+margin-bottom:10px;
+}
+
+.status{
+margin-top:10px;
+font-size:14px;
+color:red;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<h1>Monitoramento</h1>
+
+<div>
+<input id="ip" placeholder="192.168.1.5">
+<button onclick="conectar()">Conectar</button>
+</div>
+
+<div class="data">
+🌡️ Temperatura: <span id="temp">--</span>°C
+</div>
+
+<div class="data">
+💧 Umidade: <span id="hum">--</span>%
+</div>
+
+<div class="data">
+💡 LED:
+<button id="ledBtn" onclick="toggleLED()">Ligar</button>
+</div>
+
+<div class="status" id="status"></div>
+
+</div>
+
+<script>
+
+let serverIP = "";
+let ledOn = false;
+
+function conectar(){
+
+serverIP = "http://" + document.getElementById("ip").value;
+
+document.getElementById("status").innerText = "Conectado a " + serverIP;
+
+getData();
+
+setInterval(getData,3000);
+
+}
+
+function getData(){
+
+fetch(serverIP + "/get")
+
+.then(response => response.json())
+
+.then(data => {
+
+document.getElementById("temp").textContent = data.temperatura.toFixed(1);
+
+document.getElementById("hum").textContent = data.umidade.toFixed(1);
+
+ledOn = data.led === 1;
+
+updateButton();
+
+})
+
+.catch(error => {
+
+document.getElementById("status").innerText = "Erro ao conectar com ESP8266";
+
+console.log(error);
+
+});
+
+}
+
+function toggleLED(){
+
+ledOn = !ledOn;
+
+fetch(serverIP + "/led?valor=" + (ledOn ? "1" : "0"))
+
+.then(() => updateButton())
+
+.catch(error => console.log(error));
+
+}
+
+function updateButton(){
+
+const btn = document.getElementById("ledBtn");
+
+btn.textContent = ledOn ? "Desligar" : "Ligar";
+
+btn.className = ledOn ? "off" : "";
+
+}
+
+</script>
+
+</body>
+</html>
